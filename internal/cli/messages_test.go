@@ -12,19 +12,23 @@ import (
 // What wil says when the compiler refuses a source.
 func TestCompileMessages(t *testing.T) {
 	for _, c := range []struct{ source, want string }{
-		{"(write (quote a)", "the ( on line 1 is never closed"},
-		{"(define (f)\n  1\n\n(f)", "the ( on line 1 is never closed"},
-		{"; a ) here\n(write 1))", "the ) on line 2 closes nothing"},
-		{"(write 1)\n)", "the ) on line 2 closes nothing"},
+		{"(write (quote a)", ":1:1: the ( is never closed"},
+		{"(define (f)\n  1\n\n(f)", ":1:1: the ( is never closed"},
+		{"; a ) here\n(write 1))", ":2:10: the ) closes nothing"},
+		{"(write 1)\n)", ":2:1: the ) closes nothing"},
+		{"(define (f x)\n  (let ((y 1))\n    (if x)))", ":3:5: bad form: (if x)"},
+		{"(define (a) 1)\n(define (b)\n  (if 1) (if 1))", ":3:3: bad form: (if 1) (also at 3:10)"},
+		{"(define-macro (m) (list (quote if) 1))\n(write 1)\n  (m)", ":3:3: bad form: (if 1)"},
+		{"(write 1)\n(define-macro (m) (car 5))\n(m)", ":3:1: not a pair: 5"},
+		{"(write 1)\n(define (f)\n  (define y 1) y)", ":3:3: define below top level: (define y 1)"},
 		{"(write (quote (. a)))", "bad input text"},
 		{"(write 5000000000000000000)", "number out of range"},
-		{"(if)", "bad form: (if)"},
-		{"(define (f) (define y 1) y)", "define below top level: "},
-		{"(define-macro (m) (car 5)) (m)", "not a pair: 5"},
-		{"(define-macro (m) (nope)) (m)", "unbound symbol: nope"},
+		{"(if)", ":1:1: bad form: (if)"},
+		{"(define-macro (m) (car 5)) (m)", ":1:28: not a pair: 5"},
+		{"(define-macro (m) (nope)) (m)", ":1:27: unbound symbol: nope"},
 	} {
 		code, _, stderr := run(t, c.source, "")
-		if code != 65 || !strings.Contains(stderr, ".wil: "+c.want) || strings.Contains(stderr, "wil error") {
+		if code != 65 || !strings.Contains(stderr, ".wil"+colon(c.want)) || strings.Contains(stderr, "wil error") {
 			t.Errorf("%q: code %d, stderr %q, want %q", c.source, code, stderr, c.want)
 		}
 	}
@@ -89,6 +93,36 @@ func TestTestFileNotInBuild(t *testing.T) {
 	for f, b := range before {
 		if !bytes.Equal(same(b), same(after[f])) {
 			t.Errorf("%s changed when Calc_test.wil was added", f)
+		}
+	}
+}
+
+// colon puts ": " before the words of a message that has no position.
+func colon(want string) string {
+	if strings.HasPrefix(want, ":") {
+		return want
+	}
+	return ": " + want
+}
+
+// Where a module's compile error is.
+func TestCompileModulePlaces(t *testing.T) {
+	for _, c := range []struct{ name, source, want string }{
+		{"A", "(module A (export f)\n  (define (f) 1)\n  (define (g)\n    (frob 2)))", "4:6: unknown name: frob"},
+		{"B", "(module B\n  (export f g)\n  (define (f) 1))", "2:13: export undefined: g"},
+		{"C", "(module C\n  (import Os)\n  (define x 1))", "2:11: unused import: Os"},
+		{"D", "(module D\n  (define x 1)\n  (define x 2))", "3:11: defined twice: x"},
+		{"E", "; one\n(module E\n  (define (main a) a))", "3:12: bad main: main"},
+		{"F", "(module F\n  (define (f) (set! nope 1)))", "2:21: unknown name: nope"},
+	} {
+		file := filepath.Join(t.TempDir(), c.name+".wil")
+		if err := os.WriteFile(file, []byte(c.source), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var stdout, stderr bytes.Buffer
+		code := Run("wil", []string{"compile", file}, strings.NewReader(""), &stdout, &stderr)
+		if want := file + ":" + c.want + "\n"; code != 65 || stderr.String() != want {
+			t.Errorf("%s: code %d, stderr %q, want %q", c.name, code, stderr.String(), want)
 		}
 	}
 }

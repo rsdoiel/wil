@@ -41,7 +41,8 @@
 (define (c:global name)
   (if (c:memq name c:globals)
       #f
-      (set! c:globals (append c:globals (list name))))
+      (begin (set! c:globals (append c:globals (list name)))
+        (set! c:referred (cons (cons name c:now) c:referred))))
   name)
 
 ; the position of x in l, counting from i, or #f
@@ -318,8 +319,10 @@
                                             files
                                             imports)))
                   (c:cond ((not argc)
+                           (c:at 0)
                            (c:fail (car (car methods)) (quote unknown-method)))
                           ((not (= argc (car (cdr (cdr (car methods))))))
+                           (c:at 0)
                            (c:fail (car (car methods)) (quote method-arity)))
                           (else (c:check-methods (cdr methods)
                                                  own
@@ -419,6 +422,7 @@
 (define (c:analyze-top form)
   (c:cond ((not (pair? form)) (c:analyze form (quote ())))
           ((eq? (car form) (quote define))
+           (c:at-name (car (cdr form)) c:defined)
            (list (quote define)
                  (c:global (car (cdr form)))
                  (c:analyze (car (cdr (cdr form))) (quote ()))))
@@ -528,7 +532,7 @@
           (car (cdr (cdr (cdr (cdr (cdr (cdr (cdr module))))))))))
 
 (define (c:symbol-file name files)
-  (c:cond ((null? files) (c:fail name (quote no-symbol-file)))
+  (c:cond ((null? files) (c:at 0) (c:fail name (quote no-symbol-file)))
           ((eq? name (car (car files))) (car files))
           (else (c:symbol-file name (cdr files)))))
 
@@ -549,7 +553,7 @@
 (define (c:check-main own exports defs)
   (if (c:memq (quote main) own)
       (begin (if (c:memq (quote main) exports)
-                 (c:fail (quote main) (quote main-exported))
+                 (begin (c:at 0) (c:fail (quote main) (quote main-exported)))
                  #f)
         (c:check-main-form (car (cdr (cdr (c:definition (quote main) defs))))))
       #f))
@@ -558,7 +562,8 @@
   (if (c:and (pair? value)
              (c:and (eq? (car value) (quote lambda)) (null? (car (cdr value)))))
       #t
-      (c:fail (quote main) (quote bad-main))))
+      (begin (c:at-name (quote main) c:defined)
+        (c:fail (quote main) (quote bad-main)))))
 
 (define (c:definition name defs)
   (if (eq? name (car (cdr (car defs))))
@@ -570,6 +575,7 @@
 (define (c:check-definitions own)
   (c:cond ((null? own) #t)
           ((c:dot? (symbol->bytevector (car own)) 0)
+           (c:at-name (car own) c:defined)
            (c:fail (car own) (quote dot-in-definition)))
           (else (c:check-definitions (cdr own)))))
 
@@ -612,10 +618,13 @@
   (c:cond ((null? names) #t)
           ((c:memq (car names) own) (c:check-set (cdr names) own files))
           ((c:imported? (car names) files)
+           (c:at-name (car names) c:referred)
            (c:fail (car names) (quote set-of-import)))
           ((c:memq (car names) c:primitive-names)
+           (c:at-name (car names) c:referred)
            (c:fail (car names) (quote set-of-primitive)))
-          (else (c:fail (car names) (quote unknown-name)))))
+          (else (c:at-name (car names) c:referred)
+                (c:fail (car names) (quote unknown-name)))))
 
 (define (c:check-globals names own files)
   (c:cond ((null? names) #t)
@@ -624,14 +633,16 @@
            (c:check-globals (cdr names) own files))
           ((c:imported? (car names) files)
            (c:check-globals (cdr names) own files))
-          (else (c:fail (car names) (quote unknown-name)))))
+          (else (c:at-name (car names) c:referred)
+                (c:fail (car names) (quote unknown-name)))))
 
 ; An import the code never references is an error. A reference is a
 ; global named Module.export; a name in a quoted form is data and not one.
 (define (c:check-used files names)
   (c:cond ((null? files) #t)
           ((c:uses? (car files) names) (c:check-used (cdr files) names))
-          (else (c:fail (car (car files)) (quote unused-import)))))
+          (else (c:at 0)
+                (c:fail (car (car files)) (quote unused-import)))))
 
 (define (c:uses? file names)
   (c:cond ((null? names) #f)

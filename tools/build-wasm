@@ -11,7 +11,8 @@ wt="$(command -v wasmtime || true)"
 tools/build-compiler || exit 1
 for f in compiler/*.wil; do cat "$f"; echo; done > build/compiler.wil
 { cat build/compiler-expanded.wil; echo build; cat build/compiler.wil; } |
-    "$wt" run build/seed.wasm > build/compiler.wasm ||
-    { echo "error: the seed could not compile the compiler"; exit 1; }
+    "$wt" run build/seed.wasm > build/compiler.wasm 2>build/compiler.err ||
+    { echo "error: the seed could not compile the compiler: $(tail -c 200 build/compiler.err)"; exit 1; }
+rm -f build/compiler.err
 mkdir -p internal/host/wasm
 cp build/runtime.wasm build/compiler.wasm internal/host/wasm/

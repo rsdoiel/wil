@@ -13,6 +13,7 @@
     (c:emit (c:encode (c:generate-module analyzed)))))
 
 (define (c:main mode)
+  (set! c:track #t)
   (c:cond ((eq? mode (quote build)) (c:build))
           ((eq? mode (quote compile)) (c:compile))
           (else (c:fail mode (quote bad-mode)))))

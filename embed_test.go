@@ -78,6 +78,18 @@ func TestEmbedCompileErrors(t *testing.T) {
 	}
 }
 
+func TestEmbedCompileErrorPlace(t *testing.T) {
+	s := embedSession(t)
+	err := s.LoadSource("P", "(module P (export f)\n  (define (f x)\n    (if x)))")
+	var ce *wil.CompileError
+	if !errors.As(err, &ce) || ce.Line != 3 || ce.Col != 5 || ce.Message != "bad form: (if x)" {
+		t.Fatalf("got %#v", err)
+	}
+	if got, want := err.Error(), "P:3:5: bad form: (if x)"; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
+	}
+}
+
 func TestEmbedDefaultDeny(t *testing.T) {
 	s := embedSession(t)
 	var ce *wil.CompileError

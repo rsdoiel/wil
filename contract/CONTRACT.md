@@ -81,6 +81,15 @@ stack exhaustion) writes nothing.
 | 24 | a host function failed: a Go function of a virtual module returned an error that is not a wil error | the text of the error, as a string |
 | 25 | exit requested: `Os.exit`; the host holds the code and ends the program with it, so this is not a failure | the code, a fixnum |
 
+### Where a compile error is
+
+The compiler started through `900-main.wil` writes `(%at N)` to standard error
+as it starts on form N of the source, counted from 1: a program's top-level
+forms, or the items of a module form, where the name is item 1. N is 0 when the
+whole source is meant and -1 when no place is. The host takes the last marker,
+looks in form N for the form written before `wil error`, and removes the
+markers from the message.
+
 ## Heap objects
 
 Every heap object starts with a 4-byte header: `(length << 8) | type`.

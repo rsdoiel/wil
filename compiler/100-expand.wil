@@ -212,8 +212,16 @@
 ; procedures it refers to. (c:expand-program alone is for the compiler's own
 ; source, which refers to none.)
 (define (c:expand-whole-program forms)
-  (let ((expanded (c:expand-program forms)))
+  (let ((expanded (c:expand-source forms 1 (quote ()))))
     (append (c:builtin-definitions) expanded)))
+
+; c:expand-program over the source's own forms, saying which one it is on
+(define (c:expand-source forms n done)
+  (if (null? forms)
+      (c:reverse done)
+      (begin (c:at n)
+        (let ((x (c:top (car forms))))
+          (c:expand-source (cdr forms) (+ n 1) (c:revappend x done))))))
 
 ; A module. (c:expand-module forms) takes the source, whose one form
 ; is (module name (import ...) (export ...) form...), and gives
@@ -222,15 +230,27 @@
 ; the closing begin. Macros are expanded and not kept.
 
 (define (c:expand-module forms)
-  (if (null? (cdr forms)) #f (c:fail (car (cdr forms)) (quote after-module)))
+  (if (null? (cdr forms))
+      #f
+      (begin (c:at 0) (c:fail (car (cdr forms)) (quote after-module))))
   (c:module (car forms)))
+
+(define c:module-length 0)
+
+; the position in the module form of the first of forms, its last items
+(define (c:module-at forms) (- c:module-length (length forms)))
 
 (define (c:module form)
   (set! c:records (quote ()))
   (set! c:methods (quote ()))
   (set! c:method-inits (quote ()))
   (set! c:interfaces (quote ()))
+  (c:at 0)
   (c:check form 2 0)
+  (set! c:module-length (length form))
+  (set! c:defined (quote ()))
+  (set! c:referred (quote ()))
+  (c:at 1)
   (let ((name (c:check-name (car (cdr form)) form)))
     (c:module-imports name (cdr (cdr form)))))
 
@@ -254,17 +274,19 @@
 
 (define (c:module-imports name forms)
   (if (c:clause? forms (quote import))
-      (c:module-exports name (c:clause-names (car forms)) (cdr forms))
+      (begin (c:at (c:module-at forms))
+        (c:module-exports name (c:clause-names (car forms)) (cdr forms)))
       (c:module-exports name (quote ()) forms)))
 
 (define (c:module-exports name imports forms)
   (if (c:clause? forms (quote export))
-      (c:module-body name
-                     imports
-                     (c:clause-names (car forms))
-                     (cdr forms)
-                     (quote ())
-                     (quote ()))
+      (begin (c:at (c:module-at forms))
+        (c:module-body name
+                       imports
+                       (c:clause-names (car forms))
+                       (cdr forms)
+                       (quote ())
+                       (quote ())))
       (c:module-body name imports (quote ()) forms (quote ()) (quote ()))))
 
 ; done holds the definitions so far, newest first, and names what they define
@@ -272,6 +294,7 @@
   (c:cond ((null? forms)
            (c:module-result name imports exports done names (quote ())))
           ((c:clause? forms (quote begin))
+           (c:at (c:module-at forms))
            (c:check (car forms) 1 0)
            (if (null? (cdr forms))
                #f
@@ -282,7 +305,8 @@
                             done
                             names
                             (c:expand-list (cdr (car forms)) (quote ()))))
-          (else (c:module-add name
+          (else (c:at (c:module-at forms))
+                (c:module-add name
                               imports
                               exports
                               (cdr forms)
@@ -295,6 +319,7 @@
       (c:module-body name imports exports forms done names)
       (let ((defined (car (cdr (car new)))))
         (if (c:memq defined names) (c:fail defined (quote defined-twice)) #f)
+        (set! c:defined (cons (cons defined c:now) c:defined))
         (c:module-add name
                       imports
                       exports
@@ -321,12 +346,14 @@
   (c:cond ((null? methods) #t)
           ((c:assq (car (cdr (car methods))) records)
            (c:check-receivers (cdr methods) records))
-          (else (c:fail (car (cdr (car methods))) (quote method-receiver)))))
+          (else (c:at 0)
+                (c:fail (car (cdr (car methods))) (quote method-receiver)))))
 
 (define (c:check-exports exports names)
   (c:cond ((null? exports) #t)
           ((c:memq (car exports) names) (c:check-exports (cdr exports) names))
-          (else (c:fail (car exports) (quote export-undefined)))))
+          (else (c:at 0)
+                (c:fail (car exports) (quote export-undefined)))))
 
 ; the definitions a form of a module's body stands for
 (define (c:definitions form)

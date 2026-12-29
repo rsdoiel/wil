@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/rsdoiel/wil/internal/diag"
 	"github.com/rsdoiel/wil/internal/host"
 	"github.com/rsdoiel/wil/internal/modules"
 )
@@ -83,18 +84,21 @@ func wrapErr(err error) error {
  *
  * Fields:
  *   Name — the module name given to LoadSource
- *   Message — what the compiler wrote, with its position
+ *   Message — what is wrong, with no position in it
+ *   Line, Col — where in the source, counted from 1 (Col in bytes); 0 when
+ *     not known
  */
 type CompileError struct {
 	Name    string
 	Message string
+	Line    int
+	Col     int
+	also    []diag.Place // the other places the refused form is written
 }
 
 func (e *CompileError) Error() string {
-	if e.Name == "" {
-		return e.Message
-	}
-	return e.Name + ": " + e.Message
+	d := diag.Diag{Words: e.Message, Place: diag.Place{Line: e.Line, Col: e.Col}, Also: e.also}
+	return d.Line(e.Name)
 }
 
 /** TrapError says a running program trapped.
@@ -144,7 +148,8 @@ func sessionErr(err error) error {
 	}
 	var ce *host.CompileError
 	if errors.As(err, &ce) {
-		return &CompileError{Message: ce.Error()}
+		d := diag.Explain(ce.Source, ce.Module, ce.At, ce.Message)
+		return &CompileError{Message: d.Words, Line: d.Place.Line, Col: d.Place.Col, also: d.Also}
 	}
 	return err
 }

@@ -98,7 +98,7 @@ func TestTestVerbFiles(t *testing.T) {
 			t.Errorf("stdout lacks %q:\n%s", want, got)
 		}
 	}
-	if code != 65 || !strings.Contains(stderr, "Bad_test.wil: bad form") {
+	if code != 65 || !strings.Contains(stderr, "Bad_test.wil:2:22: bad form: (if)") {
 		t.Errorf("code %d (want the highest, 65), stderr %q", code, stderr)
 	}
 	// a directory is only its own files

@@ -171,3 +171,56 @@ func Combine(module, test []byte) ([]byte, []string, error) {
 	out.WriteString(")\n")
 	return []byte(out.String()), tests, nil
 }
+
+/** Origin says where a place in Combine's result came from.
+ *
+ * Parameters:
+ *   module, test ([]byte) — what was given to Combine
+ *   line, col (int) — a place in the result, counted from 1
+ *
+ * Returns:
+ *   file (string) — "module" or "test"
+ *   srcLine, srcCol (int) — the place in that file
+ *   ok (bool) — false for the lines Combine wrote itself (the module's head,
+ *     the import and export clauses) and for no place
+ *
+ * Example:
+ *   file, line, col, ok := testmod.Origin(moduleSource, testSource, 7, 3)
+ */
+func Origin(module, test []byte, line, col int) (file string, srcLine, srcCol int, ok bool) {
+	m, err := read("module", module)
+	if err != nil {
+		return "", 0, 0, false
+	}
+	t, err := read("test", test)
+	if err != nil {
+		return "", 0, 0, false
+	}
+	combined, _, err := Combine(module, test)
+	if err != nil {
+		return "", 0, 0, false
+	}
+	// Combine writes its own lines, then each body form as written, one after
+	// another, then the closing parenthesis.
+	at := strings.Count(string(combined), "\n")
+	for _, p := range []*part{m, t} {
+		for _, n := range p.body {
+			at -= n.EndLine - n.Line + 1
+		}
+	}
+	// what is left is the head and that one line, so at is the first body line
+	for i, p := range []*part{m, t} {
+		for _, n := range p.body {
+			next := at + n.EndLine - n.Line + 1
+			if line >= at && line < next {
+				srcLine, srcCol = n.Line+line-at, col
+				if line == at {
+					srcCol = n.Col + col - 1
+				}
+				return [2]string{"module", "test"}[i], srcLine, srcCol, true
+			}
+			at = next
+		}
+	}
+	return "", 0, 0, false
+}

@@ -23,7 +23,7 @@ import (
 // compiles a module that has a main and writes an application directory, the
 // module's files, the files of every import it needs, and a wil.imports that
 // maps each to the directory itself and names the entry in its (app ...) form.
-func buildApplication(appName string, args []string, fail func(int, string, ...any) int) int {
+func buildApplication(appName string, args []string, stderr io.Writer, fail func(int, string, ...any) int) int {
 	flags := flag.NewFlagSet(appName+" build", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	var out string
@@ -47,7 +47,8 @@ func buildApplication(appName string, args []string, fail func(int, string, ...a
 	var refused *host.CompileError
 	refuse := func(err error) int {
 		if errors.As(err, &refused) {
-			return fail(exitData, "%s: %s", name, compileMessage(source, refused.Message))
+			fmt.Fprintln(stderr, explain(refused).Line(name))
+			return exitData
 		}
 		return fail(exitData, "%s: %v", name, err)
 	}

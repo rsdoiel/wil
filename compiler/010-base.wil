@@ -18,6 +18,29 @@
 (define-macro (c:and a b) (list (quote if) a b #f))
 (define-macro (c:or a b) (list (quote if) a #t b))
 
+; Where an error is. When c:track is true (900-main.wil sets it) the compiler
+; writes (%at N) to standard error as it starts on the source's form N, counted
+; from 1: a program's top-level forms, or the items of the module form, where
+; the name is 1. N is 0 when the whole source is meant and -1 when no place is.
+; The host looks in form N for
+; the form c:fail wrote.
+(define c:track #f)
+(define c:now 0)        ; the N last written
+(define c:defined (quote ()))  ; (name . N) for a module's definitions
+(define c:referred (quote ())) ; (name . N) for a module's first use of a global
+
+(define (c:at n)
+  (if c:track
+      (begin (set! c:now n)
+        (write-error (list (quote %at) n)))
+      #f))
+
+(define (c:at-name name table)
+  (if c:track
+      (let ((entry (c:assq name table)))
+        (c:at (if entry (cdr entry) 0)))
+      #f))
+
 ; Reject the program: write the form to standard error, then trap with the
 ; reason, so that standard error ends "FORMwil error 1: REASON".
 (define (c:fail form reason)

@@ -21,6 +21,13 @@
 
 ### Added
 
+- A compile error says where it is, as `file:line:col: message`, with no `wil:`
+  prefix. When the form at fault is written more than once in the same
+  definition, the first is given and the others follow, as in `(also at 7:9)`.
+  An error from a macro's expansion is reported at the start of the definition
+  or top-level form that used it. The `CompileError` of the Go package gains
+  `Line` and `Col`, both 0 when the place is not known; its `Message` has no
+  position.
 - `wil version` and `wil license`, verbs that work as `-v` and `-l` do, beside
   `wil help` and `-h`.
 

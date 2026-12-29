@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/rsdoiel/wil"
+	"github.com/rsdoiel/wil/internal/diag"
 	"github.com/rsdoiel/wil/internal/host"
 	"github.com/rsdoiel/wil/internal/imports"
 	"github.com/rsdoiel/wil/internal/stdlib"
@@ -107,7 +108,7 @@ func Run(appName string, args []string, stdin io.Reader, stdout, stderr io.Write
 		return runVet(appName, rest, stdout, stderr, fail)
 	}
 	if verb == "build" {
-		return buildApplication(appName, rest, fail)
+		return buildApplication(appName, rest, stderr, fail)
 	}
 	var programArgs []string
 	if verb == "run" && len(rest) > 1 {
@@ -134,7 +135,8 @@ func Run(appName string, args []string, stdin io.Reader, stdout, stderr io.Write
 	var refused *host.CompileError
 	refuse := func(err error) int {
 		if errors.As(err, &refused) {
-			return fail(exitData, "%s: %s", name, compileMessage(source, refused.Message))
+			fmt.Fprintln(stderr, explain(refused).Line(name))
+			return exitData
 		}
 		return fail(exitData, "%s: %v", name, err)
 	}
@@ -334,4 +336,9 @@ func runModule(name string, programArgs []string, stdin io.Reader, stdout, stder
 		return exitTrapped
 	}
 	return fail(exitData, "%s: %v", name, err)
+}
+
+// explain words a compile error and finds its place in the source.
+func explain(e *host.CompileError) diag.Diag {
+	return diag.Explain(e.Source, e.Module, e.At, e.Message)
 }

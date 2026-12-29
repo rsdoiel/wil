@@ -6,11 +6,13 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
 	"sync"
 
+	"github.com/rsdoiel/wil/internal/diag"
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/experimental"
@@ -26,7 +28,9 @@ var compilerWasm []byte
 /** CompileError says the compiler refused a source.
  *
  * Parameters:
- *   Message (string) — what the compiler wrote to standard error
+ *   Message (string) — what the compiler wrote to standard error, without its
+ *     (%at N) markers
+ *   Source, Module, At — what diag.Explain needs to find the place
  *
  * Returns:
  *   Error() gives Message on one line
@@ -35,7 +39,15 @@ var compilerWasm []byte
  *   var e *CompileError
  *   if errors.As(err, &e) { fmt.Println(e) }
  */
-type CompileError struct{ Message string }
+type CompileError struct {
+	Message string
+	// Source is what was compiled, without the imports' symbol forms; Module
+	// says it is one module form; At is the form the compiler was on
+	// (diag.Split). Source is nil when no position can be given.
+	Source []byte
+	Module bool
+	At     int
+}
 
 /** Error gives the compiler's message on one line.
  *
@@ -110,7 +122,12 @@ func (e *TrapError) Unwrap() error { return e.Err }
  *   module, err := Compile(ctx, []byte("(write 42)"))
  */
 func Compile(ctx context.Context, source []byte) ([]byte, error) {
-	return compileIn(ctx, "build", source)
+	out, err := compileIn(ctx, "build", source)
+	var refused *CompileError
+	if errors.As(err, &refused) {
+		refused.Source = source
+	}
+	return out, err
 }
 
 /** CompileModule compiles wil source holding one module. The
@@ -133,6 +150,10 @@ func Compile(ctx context.Context, source []byte) ([]byte, error) {
 func CompileModule(ctx context.Context, imports, source []byte) (name string, symbols, module []byte, err error) {
 	out, err := compileIn(ctx, "compile", append(append([]byte{}, imports...), source...))
 	if err != nil {
+		var refused *CompileError
+		if errors.As(err, &refused) {
+			refused.Source, refused.Module = source, true
+		}
 		return "", nil, nil, err
 	}
 	form, wasm, found := bytes.Cut(out, wasmMagic)
@@ -162,9 +183,10 @@ func compileIn(ctx context.Context, mode string, source []byte) ([]byte, error) 
 	err := Run(ctx, compilerWasm, io.MultiReader(strings.NewReader(mode+"\n"), bytes.NewReader(source)), &stdout, &stderr)
 	if err != nil {
 		if stderr.Len() == 0 {
-			return nil, &CompileError{Message: err.Error()}
+			return nil, &CompileError{Message: err.Error(), At: diag.NoAt}
 		}
-		return nil, &CompileError{Message: stderr.String()}
+		message, at := diag.Split(stderr.String())
+		return nil, &CompileError{Message: message, At: at}
 	}
 	return stdout.Bytes(), nil
 }

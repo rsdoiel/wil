@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rsdoiel/wil/internal/diag"
 	"github.com/rsdoiel/wil/internal/host"
 	"github.com/rsdoiel/wil/internal/imports"
 	"github.com/rsdoiel/wil/internal/modules"
@@ -248,7 +249,26 @@ func testModule(file string, opts testOptions, deadline time.Time, stdout, stder
 	if err != nil {
 		var ce *host.CompileError
 		if errors.As(err, &ce) {
-			return refused("%s: %s", testFile, compileMessage(combined, ce.Message))
+			// The place is in the combined source; give it in the file it
+			// came from.
+			d := explain(ce)
+			path, place := testFile, diag.Place{}
+			var also []diag.Place
+			if origin, line, col, ok := testmod.Origin(moduleSrc, testSrc, d.Place.Line, d.Place.Col); ok {
+				if origin == "module" {
+					path = file
+				}
+				place = diag.Place{Line: line, Col: col}
+				for _, p := range d.Also {
+					if o, l, c, ok := testmod.Origin(moduleSrc, testSrc, p.Line, p.Col); ok && o == origin {
+						also = append(also, diag.Place{Line: l, Col: c})
+					}
+				}
+			}
+			d.Place, d.Also = place, also
+			fmt.Fprintln(stderr, d.Line(path))
+			fmt.Fprintf(stdout, "FAIL\t%s [build failed]\n", name)
+			return exitData
 		}
 		return refused("%s: %v", testFile, err)
 	}
@@ -351,7 +371,7 @@ func trapWords(t *host.TrapError) string {
 	case t.Code != 0 && t.Value != nil:
 		return fmt.Sprintf("wil error %d: %v", t.Code, t.Value)
 	case t.Code != 0:
-		return fmt.Sprintf("wil error %d: %s", t.Code, errorWords[t.Code])
+		return fmt.Sprintf("wil error %d: %s", t.Code, diag.ErrorWords[t.Code])
 	}
 	return t.Error()
 }

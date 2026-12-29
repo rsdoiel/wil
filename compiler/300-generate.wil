@@ -530,10 +530,10 @@
 ; which the seed uses 3
 (define (c:check-limits procs)
   (if (> (c:names-size c:names) 16384)
-      (c:fail (quote names) (quote too-many-symbol-names))
+      (begin (c:at -1) (c:fail (quote names) (quote too-many-symbol-names)))
       #f)
   (if (> (length procs) 8189)
-      (c:fail (quote procedures) (quote too-many-procedures))
+      (begin (c:at -1) (c:fail (quote procedures) (quote too-many-procedures)))
       #f))
 
 (define (c:generate program)
