@@ -90,6 +90,19 @@ whole source is meant and -1 when no place is. The host takes the last marker,
 looks in form N for the form written before `wil error`, and removes the
 markers from the message.
 
+## Guard
+
+`guard` `(body handler) -> v` (unit 095, primitive 45, `%guard`) gives the value
+of `(body)`, or of `(handler error)` when an error ends the body. The host does
+the work: the function is in slot 0 of the exported table `guard_table`, which
+holds nothing else, and `guard` pushes `body` and `handler` and calls it as a
+procedure of two arguments. Without a host it is error 19. The host sets the
+exported global `report` to 0 while the body runs, so a caught error is not
+written to standard error, cuts the stack back and clears the error after a
+trap, and calls the handler. The error is a record of type `wil.Error` with the
+fields code, value and message. Errors 15, 16, 20 and 25 and a failure with no
+code are not caught.
+
 ## Heap objects
 
 Every heap object starts with a 4-byte header: `(length << 8) | type`.

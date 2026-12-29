@@ -173,6 +173,10 @@ func NewSessionWith(ctx context.Context, c Config) (*Session, error) {
 		rt.Close(ctx)
 		return nil, fmt.Errorf("loading the call path: %w", err)
 	}
+	if err := installGuard(ctx, rt, runtime); err != nil {
+		rt.Close(ctx)
+		return nil, err
+	}
 	return s, nil
 }
 

@@ -222,6 +222,12 @@ func Run(ctx context.Context, module []byte, stdin io.Reader, stdout, stderr io.
 	if err != nil {
 		return fmt.Errorf("loading the runtime: %w", err)
 	}
+	if _, err := rt.InstantiateWithConfig(ctx, invokeModule(), wazero.NewModuleConfig().WithName("invoke").WithStartFunctions()); err != nil {
+		return fmt.Errorf("loading the call path: %w", err)
+	}
+	if err := installGuard(ctx, rt, runtime); err != nil {
+		return err
+	}
 	program, err := rt.InstantiateWithConfig(ctx, module,
 		wazero.NewModuleConfig().WithName("program").WithStartFunctions())
 	if err != nil {

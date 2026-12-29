@@ -394,6 +394,12 @@ func (s *Session) raise(err error) {
 // type (i64 i32) -> i64, and its element segment puts the functions in slots
 // first, first+1, and so on. It has no code and no start function.
 func glueModule(host string, n int, first uint32) []byte {
+	return glueInto(host, "table", 8192, n, first)
+}
+
+// glueInto is glueModule for a table of the runtime with another name, of at
+// least size entries.
+func glueInto(host, table string, size uint32, n int, first uint32) []byte {
 	out := []byte{0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00}
 	section := func(id byte, body []byte) {
 		out = append(out, id)
@@ -409,9 +415,9 @@ func glueModule(host string, n int, first uint32) []byte {
 	// imports: the table, then the functions
 	imp := uleb(uint32(n + 1))
 	imp = name(imp, "wil")
-	imp = name(imp, "table")
+	imp = name(imp, table)
 	imp = append(imp, 0x01, 0x70, 0x00)
-	imp = append(imp, uleb(8192)...)
+	imp = append(imp, uleb(size)...)
 	for i := 0; i < n; i++ {
 		imp = name(imp, host)
 		imp = name(imp, "f"+strconv.Itoa(i))
