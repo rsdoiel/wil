@@ -31,36 +31,36 @@ environment</h2>
 <col style="width: 33%" />
 </colgroup>
 <thead>
-<tr>
+<tr class="header">
 <th scope="col">tool</th>
 <th scope="col">why</th>
 <th scope="col">tried with</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>Go</td>
 <td>the <code>wil</code> command, the host and the tests;
 <code>go.mod</code> gives the minimum</td>
 <td>1.27.5</td>
 </tr>
-<tr>
+<tr class="even">
 <td>wabt (<code>wat2wasm</code>)</td>
 <td>assembles the seed and the hand-written test modules</td>
 <td>1.0.36, 1.0.41</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>wasmtime</td>
 <td>builds <code>compiler.wasm</code>, runs <code>make fixpoint</code>
 and the second-host check</td>
 <td>48.0.11</td>
 </tr>
-<tr>
+<tr class="even">
 <td>GNU Make</td>
 <td>the build and test targets</td>
 <td>4.4.1</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>Python 3</td>
 <td>the tests of the scripts in <code>tools/</code>, run by
 <code>make test</code></td>
@@ -89,19 +89,19 @@ directly</h2>
 source is and the source follows:</p>
 <table>
 <thead>
-<tr>
+<tr class="header">
 <th scope="col">first datum</th>
 <th scope="col">the source is</th>
 <th scope="col">the output is</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td><code>build</code></td>
 <td>a program</td>
 <td>the Wasm module</td>
 </tr>
-<tr>
+<tr class="even">
 <td><code>compile</code></td>
 <td>a module</td>
 <td>its symbol form, then the Wasm module</td>
