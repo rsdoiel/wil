@@ -54,6 +54,37 @@ equal?, <= and >=. map and for-each take one list or more; equal? compares pairs
 and strings by their contents and everything else as eq? does. A program cannot
 redefine or set! any of these names.
 
+# ERRORS
+
+An error, such as (car 5), ends the program with a line on standard error,
+wil error CODE: VALUE, unless a guard catches it.
+
+(guard (NAME HANDLER ...) BODY ...)
+: the value of the last BODY. If an error ends the body, NAME is bound to the
+  error, the handlers are evaluated and the last one gives the value. What the
+  body had already done, such as a set! or output, stays done.
+
+(error MESSAGE), (error MESSAGE VALUE)
+: raise an error of the program's own, code 26. MESSAGE is a string. Not
+  caught, it ends the program with wil error 26: MESSAGE: VALUE.
+
+(error-code E), (error-value E), (error-message E)
+: the number of the caught error, the value it carries, and the words for it,
+  such as "not a pair: 5". Without a value, error-value gives the unspecified
+  value.
+
+Some codes a program may meet: 1 not a pair, 2 not a number, 3 number out of
+range, 4 division by zero, 5 unbound symbol, 6 not a procedure, 7 wrong number
+of arguments, 11 wrong type of object, 12 index or range error, 21 input or
+output failed, 24 a function of the host failed, 26 raised by error.
+
+guard does not catch (Os.exit CODE), running out of memory or of stack, or an
+internal error of wil. Like cond, it is not known to eval. wil,
+and a program that embeds it, can catch errors; a compiled module run by
+another WebAssembly engine cannot, and its guard is error 19.
+
+A program cannot define guard, error, error-code, error-value or error-message.
+
 A program in modules is compiled, built and run with the verbs, and its source
 is tested, vetted and laid out with the others. Each verb has a page of its
 own: wil help VERB, or wil VERB -h.
@@ -108,7 +139,7 @@ any code from 0 to 255
   (FILE.wil with no module form) cannot import Os, so it cannot choose its code
 
 1
-: the program trapped
+: the program trapped: an error that no guard caught (see wil(1))
 
 2
 : the command line is wrong

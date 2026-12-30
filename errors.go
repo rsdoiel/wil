@@ -105,7 +105,8 @@ func (e *CompileError) Error() string {
  *
  * Fields:
  *   Code — the wil error code the runtime recorded, 0 if none
- *   Message — the text a Go function failed with (wil error 24)
+ *   Message — the text a Go function failed with (wil error 24), or the
+ *     words of an error raised by error (26)
  *   Value — what the error carried, as Session.Call gives a value (the 5 of
  *     "not a pair: 5"); nil when it carried nothing, when the code is 24 (the
  *     text is in Message) and when the value cannot leave wil

@@ -36,7 +36,7 @@ any code from 0 to 255
   (FILE.wil with no module form) cannot import Os, so it cannot choose its code
 
 1
-: the program trapped
+: the program trapped: an error that no guard caught (see {app_name}(1))
 
 2
 : the command line is wrong

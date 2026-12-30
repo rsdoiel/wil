@@ -21,6 +21,13 @@
 
 ### Added
 
+- A program can catch errors: `(guard (name handler ...) body ...)` gives the
+  value of the body, or of the handlers with `name` bound to the error.
+  `error-code`, `error-value` and `error-message` read it. A program raises its
+  own with `(error message)` or `(error message value)`, the new error 26.
+  `guard` does not catch `Os.exit`, running out of memory or stack, or an
+  internal error. The names `guard`, `error`, `error-code`, `error-value` and
+  `error-message` can no longer be defined.
 - A compile error says where it is, as `file:line:col: message`, with no `wil:`
   prefix. When the form at fault is written more than once in the same
   definition, the first is given and the others follow, as in `(also at 7:9)`.
