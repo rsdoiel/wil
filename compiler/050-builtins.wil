@@ -1,5 +1,5 @@
 ; The built-in macros and procedures every program and module has: cond, and,
-; or and let*, expanded in pass 1, and map, for-each, filter, reverse, <=, >=,
+; or, let* and guard, expanded in pass 1, and map, for-each, filter, reverse, <=, >=,
 ; equal?, member and assoc, whose definitions pass 1 adds to a program that
 ; refers to them. The names are reserved: a program cannot define or set! them.
 ; This source runs on the seed too, which has none of them, so it is written
@@ -79,14 +79,33 @@
                         (list (car (car parts)))
                         (cons (quote let*) (cons (cdr (car parts)) (cdr parts))))))))
 
+; (guard (name handler ...) body ...): the body and the handler as procedures
+; for %guard, so name is bound in the handler alone.
+(define (c:guard-expander . parts)
+  (let ((form (cons (quote guard) parts)))
+    (c:cond ((null? parts) (c:fail form (quote bad-form)))
+            ((null? (cdr parts)) (c:fail form (quote bad-form)))
+            ((not (pair? (car parts))) (c:fail form (quote bad-form)))
+            ((not (c:proper? (car parts))) (c:fail form (quote bad-form)))
+            ((null? (cdr (car parts))) (c:fail form (quote bad-form)))
+            (else (list (quote %guard)
+                        (cons (quote lambda) (cons (quote ()) (cdr parts)))
+                        (cons (quote lambda)
+                              (cons (list (car (car parts)))
+                                    (cdr (car parts)))))))))
+
 ; pass 1 starts with these in its macro list
 (define c:builtin-macros
   (list (cons (quote cond) c:cond-expander)
         (cons (quote and) c:and-expander)
         (cons (quote or) c:or-expander)
-        (cons (quote let*) c:let*-expander)))
+        (cons (quote let*) c:let*-expander)
+        (cons (quote guard) c:guard-expander)))
 
-(define c:builtin-macro-names (quote (cond and or let*)))
+(define c:builtin-macro-names (quote (cond and or let* guard)))
+
+; primitives of the runtime that are reserved like the built-in procedures
+(define c:error-names (quote (error error-code error-value error-message)))
 
 ; The built-in procedures, as source. Each loops through a procedure bound
 ; locally, so a program gains only the names below.
@@ -188,6 +207,7 @@
   (c:cond ((c:memq name c:builtin-macro-names) (quote built-in-macro-name))
           ((c:memq name c:builtin-procedure-names)
            (quote built-in-procedure-name))
+          ((c:memq name c:error-names) (quote built-in-procedure-name))
           (else #f)))
 
 ; The definitions of the built-in procedures the program refers to, and of

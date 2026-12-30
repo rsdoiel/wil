@@ -17,6 +17,7 @@ const (
 	memoryCode   = 16
 	internalCode = 20
 	exitCode     = 25
+	errorCode    = 26 // raised by error: the value is (message . value)
 )
 
 // The layout of the record a handler is given: its name, and a layout key that
@@ -123,7 +124,11 @@ func (g *guard) errorRecord(ctx context.Context, code int32, value uint64) uint6
 	const unspecified = 34
 	g.must(ctx, "push", value)
 	message := diag.ErrorWords[int(code)]
-	if value != unspecified {
+	words, value, raised := g.raised(ctx, code, value)
+	switch {
+	case raised:
+		message = words
+	case value != unspecified:
 		if text, ok := g.show(ctx, value, code == hostErrorCode); ok {
 			message += ": " + text
 		}
@@ -134,12 +139,50 @@ func (g *guard) errorRecord(ctx context.Context, code int32, value uint64) uint6
 		name := g.newName(ctx, errorType)
 		g.desc = g.must(ctx, "make_type", name, fixnum(errorKey))
 		g.must(ctx, "root_add", g.desc)
+		g.runtime.ExportedGlobal("error_type").(api.MutableGlobal).Set(g.desc)
 	}
 	r := g.must(ctx, "make_record", g.desc, fixnum(errorFields))
 	for i, v := range []uint64{fixnum(int64(code)), value, msg} {
 		g.must(ctx, "record_set", r, g.desc, fixnum(int64(i)), v)
 	}
 	return r
+}
+
+// raised takes apart the value of an error raised by error, (message . value):
+// the words it prints and the value. For any other error it gives the value
+// back and false. The value is on the stack already, so both parts stay rooted.
+func (g *guard) raised(ctx context.Context, code int32, value uint64) (string, uint64, bool) {
+	if code != errorCode || g.must(ctx, "is_pair", value) == 0 {
+		return "", value, false
+	}
+	words, ok := errorWords(ctx, g.runtime, value)
+	if !ok {
+		words = diag.ErrorWords[errorCode]
+	}
+	return words, g.must(ctx, "cdr", value), true
+}
+
+// errorWords is "message" or "message: value" for the (message . value) that
+// error raises with, false if the value cannot be printed.
+func errorWords(ctx context.Context, runtime api.Module, pair uint64) (string, bool) {
+	call := func(name string, args ...uint64) (uint64, error) {
+		r, err := runtime.ExportedFunction(name).Call(ctx, args...)
+		if err != nil || len(r) == 0 {
+			return 0, err
+		}
+		return r[0], nil
+	}
+	call("out_reset")
+	defer call("out_reset") // what is printed next must not follow it
+	if _, err := call("print_error_value", pair); err != nil {
+		return "", false
+	}
+	n, err := call("out_len")
+	if err != nil {
+		return "", false
+	}
+	b, ok := runtime.Memory().Read(outbuf, uint32(n))
+	return string(b), ok // a copy, made before the buffer is used again
 }
 
 // show gives a value as the runtime prints it, or the bytes of the string it

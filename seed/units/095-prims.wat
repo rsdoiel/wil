@@ -20,7 +20,8 @@
 ;;   37 string?   38 string-length   39 string-byte-ref   40 string-append
 ;;   41 string->bytevector   42 bytevector->string   43 write-string
 ;;
-;; and two more: 44 bytevector->symbol and 45 %guard, which needs a host
+;; and more: 44 bytevector->symbol, 45 %guard, which needs a host, and for
+;; errors 46 error, 47 error-code, 48 error-value and 49 error-message
 ;;
 ;; call_prim2 gives each of those its own argument count. apply and eval are not
 ;; here: they need the evaluator's machine, so unit 100 handles them.
@@ -35,7 +36,8 @@
   "+\00-\00*\00quotient\00remainder\00=\00<\00>\00cons\00eq?\00car\00cdr\00null?\00pair?\00number?\00symbol?\00not\00"
   "make-bytevector\00bytevector-length\00bytevector-u8-ref\00bytevector-u8-set!\00"
   "bitwise-and\00bitwise-or\00bitwise-xor\00arithmetic-shift\00list\00length\00append\00apply\00bytevector?\00symbol->bytevector\00read\00eof-object?\00write-bytevector\00write\00eval\00write-error\00"
-  "string?\00string-length\00string-byte-ref\00string-append\00string->bytevector\00bytevector->string\00write-string\00bytevector->symbol\00%guard\00\00")
+  "string?\00string-length\00string-byte-ref\00string-append\00string->bytevector\00bytevector->string\00write-string\00bytevector->symbol\00%guard\00"
+  "error\00error-code\00error-value\00error-message\00\00")
 
 ;; prim_value(id) -> the primitive value with that id
 (func $prim_value (export "prim_value") (param $id i32) (result i64)
@@ -129,6 +131,30 @@
   (call $push (local.get $body))
   (call $push (local.get $handler))
   (call_indirect $guard_table (type $proc) (i64.const 34) (i32.const 2) (i32.const 0)))
+
+;; The type of the record a guard's handler is given, wil.Error, whose fields are
+;; code, value and message. The host, which makes the records, makes and roots
+;; the type and stores it here; 0 until the first one.
+(global $error_type (export "error_type") (mut i64) (i64.const 0))
+
+;; error_field(e, i) -> field i of an error record; error 11 unless e is one
+(func $error_field (param $e i64) (param $i i32) (result i64)
+  (if (i64.eqz (global.get $error_type))
+    (then (call $fail (i32.const 11) (local.get $e))))
+  (call $record_ref (local.get $e) (global.get $error_type) (call $fix (local.get $i))))
+
+;; raise_error(args): (error message) or (error message value), error 26, whose
+;; value is (message . value). Never returns.
+(func $raise_error (param $args i64)
+  (local $msg i64)
+  (local $value i64)
+  (call $check_len (local.get $args) (i32.const 1) (i32.const 2))
+  (local.set $msg (call $car (local.get $args)))
+  (drop (call $check_string (local.get $msg)))
+  (local.set $value (i64.const 34))
+  (if (call $is_pair (call $cdr (local.get $args)))
+    (then (local.set $value (call $car (call $cdr (local.get $args))))))
+  (call $fail (i32.const 26) (call $cons (local.get $msg) (local.get $value))))
 
 ;; call_prim2(id, args) -> the result of a tier 2 primitive, id 17 or higher.
 ;; Traps on apply (28), eval (35), an unknown id or the wrong number of arguments.
@@ -239,6 +265,14 @@
       (call $check_len (local.get $args) (i32.const 2) (i32.const 2))
       (return (call $guard (call $car (local.get $args))
                            (call $car (call $cdr (local.get $args)))))))
+  (if (i32.eq (local.get $id) (i32.const 46))
+    (then (call $raise_error (local.get $args))))
+  (if (i32.and (i32.ge_u (local.get $id) (i32.const 47))
+               (i32.le_u (local.get $id) (i32.const 49)))
+    (then
+      (call $check_len (local.get $args) (i32.const 1) (i32.const 1))
+      (return (call $error_field (call $car (local.get $args))
+                (i32.sub (local.get $id) (i32.const 47))))))
   (call $fail (i32.const 19) (call $fix (local.get $id))) unreachable)
 
 ;; call_prim(id, args) -> the primitive's result. args is the list of already

@@ -40,6 +40,7 @@ var special = map[string]int{
 	"lambda":       1,
 	"let":          1,
 	"let*":         1,
+	"guard":        1,
 	"begin":        0,
 	"module":       1,
 }

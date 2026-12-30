@@ -28,6 +28,7 @@ var ErrorWords = map[int]string{
 	20: "internal error: unknown stack frame", 21: "input or output failed",
 	22: "no such method", 23: "stale instance",
 	24: "a host function failed", 25: "exit requested",
+	26: "error raised by the program",
 }
 
 // rejections are the reasons the compiler gives when it refuses a form. It has

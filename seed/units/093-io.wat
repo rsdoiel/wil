@@ -129,6 +129,26 @@
   (call $write_all (i32.const 2) (i32.const 0x4100) (call $out_len))
   (call $out_reset))
 
+;; is_error_value(v) -> 1 if v is what error raises with: (message . value),
+;; message a string and value unspecified when there is none
+(func $is_error_value (param $v i64) (result i32)
+  (if (i32.eqz (call $is_pair (local.get $v)))
+    (then (return (i32.const 0))))
+  (call $is_string (call $car (local.get $v))))
+
+;; print_error_value(v): the words of error 26 into the output buffer: the
+;; message's bytes, then ": " and the value when there is one. v is as above.
+(func $print_error_value (export "print_error_value") (param $v i64)
+  (local $msg i64)
+  (local.set $msg (call $car (local.get $v)))
+  (call $out_data (i32.add (i32.wrap_i64 (local.get $msg)) (i32.const 4))
+                  (call $obj_len (local.get $msg)))
+  (if (i64.ne (call $cdr (local.get $v)) (i64.const 34))
+    (then
+      (call $out_byte (i32.const 58))
+      (call $out_byte (i32.const 32))
+      (call $print (call $cdr (local.get $v))))))
+
 ;; report_error(): "wil error CODE: VALUE" and a newline on standard error, or
 ;; the code alone when there is no value. The code goes out first, so it is seen
 ;; even if printing the value fails.
@@ -141,7 +161,10 @@
       (call $out_byte (i32.const 58))
       (call $out_byte (i32.const 32))
       (call $flush_error)
-      (call $print (global.get $err_value))))
+      (if (i32.and (i32.eq (global.get $err_code) (i32.const 26))
+                   (call $is_error_value (global.get $err_value)))
+        (then (call $print_error_value (global.get $err_value)))
+        (else (call $print (global.get $err_value))))))
   (call $out_byte (i32.const 10))
   (call $flush_error))
 

@@ -399,12 +399,18 @@ func (s *Session) guarded(f func() error) error {
 		if was == hostErrorCode {
 			val, _ := s.call("err_value")
 			message, _ = modules.NewCall(runtimeOf{s}).Arg(val).String()
-		} else if was != 0 && s.convert != nil {
+		} else if was != 0 {
 			// read before stack_reset and before any collection can free it
 			val, _ := s.call("err_value")
-			c := modules.NewCall(runtimeOf{s})
-			if v, cerr := s.convert(c, c.Arg(val)); cerr == nil {
-				value = v
+			if pair, _ := s.call("is_pair", val); was == errorCode && pair != 0 {
+				message, _ = errorWords(s.ctx, s.runtime, val)
+				val, _ = s.call("cdr", val)
+			}
+			if s.convert != nil {
+				c := modules.NewCall(runtimeOf{s})
+				if v, cerr := s.convert(c, c.Arg(val)); cerr == nil {
+					value = v
+				}
 			}
 		}
 		s.call("stack_reset", depth)

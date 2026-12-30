@@ -80,6 +80,7 @@ stack exhaustion) writes nothing.
 | 23 | stale instance: a record whose type has the name of a type that has the method (or is the record accessor's own type) but another layout key, as after a reload that changed the fields | the record |
 | 24 | a host function failed: a Go function of a virtual module returned an error that is not a wil error | the text of the error, as a string |
 | 25 | exit requested: `Os.exit`; the host holds the code and ends the program with it, so this is not a failure | the code, a fixnum |
+| 26 | raised by the program with `error` | the pair `(message . value)`: a string, and `unspecified` when there is no value. The line reads `wil error 26: message: value`, the message without quotes (`print_error_value` `(v) ->` puts that text after the code in the output buffer) |
 
 ### Where a compile error is
 
@@ -102,6 +103,16 @@ written to standard error, cuts the stack back and clears the error after a
 trap, and calls the handler. The error is a record of type `wil.Error` with the
 fields code, value and message. Errors 15, 16, 20 and 25 and a failure with no
 code are not caught.
+
+`error` (primitive 46) `(message)` or `(message value)` raises error 26; a
+message that is not a string is error 11. `error-code`, `error-value` and
+`error-message` (47 to 49) `(e) -> v` give a field of the record, and are error
+11 for anything else. The type of the record is in the exported global
+`error_type`, 0 until the host has made it. For error 26 the record's value is
+the program's value and its message is the words of the line above. `(guard
+(name handler ...) body ...)` is a built-in macro of the compiler for
+`(%guard (lambda () body ...) (lambda (name) handler ...))`, so `eval` does not
+know it.
 
 ## Heap objects
 
@@ -520,6 +531,11 @@ One more (ids 44, after `write-string`, the name table about 440 of its 512 byte
 | id | name | args | meaning |
 |---|---|---|---|
 | 44 | `bytevector->symbol` | 1 | the interned symbol with those bytes (`bytevector_to_symbol`), the mirror of `symbol->bytevector`; error 11 unless a bytevector, error 12 if it is empty |
+| 45 | `%guard` | 2 | what the compiler writes for `guard`; needs a host (see Guard) |
+| 46 | `error` | 1 or 2 | raises error 26 |
+| 47 | `error-code` | 1 | the code of an error record |
+| 48 | `error-value` | 1 | the value of an error record |
+| 49 | `error-message` | 1 | the message of an error record |
 
 A string evaluates to itself. `write-bytevector` still takes only a bytevector. `eq?` on
 strings is identity.
