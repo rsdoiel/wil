@@ -14,8 +14,9 @@ The aim is for `wil` to provide a runtime and a compiler for a Lisp-like languag
 
 The seed, written by hand in WebAssembly text, reads and evaluates wil. The
 compiler, written in wil, compiles itself to a byte-identical `.wasm`. A garbage
-collector is on by default. Errors end the program. `CHANGES.md`
-lists what each release brought.
+collector is on by default. A program can catch its errors with `guard` and
+raise its own with `error`, and the compiler says where in the source it
+refuses something. `CHANGES.md` lists what each release brought.
 
 The seed (`seed/units/NNN-name.wat`) is assembled with `wat2wasm` from wabt. It
 imports only WASI and does not depend on Go. `contract/CONTRACT.md` is the one
@@ -29,8 +30,8 @@ contract/CONTRACT.md   tags, layouts, globals, signatures
 seed/units/            the seed, one numbered unit per file
 seed/tests/            test cases as data, one file per unit
 harness/               Go package: runs a case file against a module with wazero
-cmd/rlharness/         command line for the harness
-cmd/wil/                compile and run a program
+cmd/wilharness/        command line for the harness
+cmd/wil/               compile and run a program
 internal/cli/          the command line of wil
 internal/host/         compile and run with wazero; embeds the two modules
 compiler/              the compiler, written in wil, and its test cases
@@ -40,7 +41,7 @@ internal/stdlib/       the built-in modules Os, Io, Path, Strings and Fmt
 tools/build-wasm       build the modules wil embeds
 tools/build-seed       assemble build/seed.wasm and build/runtime.wasm (no _start)
 testdata/              a hand-written stand-in for a compiled module
-tools/rlgate N         build units <= N and run every case file up to N
+tools/wilgate N        build units <= N and run every case file up to N
 tools/build-compiler    expand the compiler's macros: build/compiler-expanded.wil
 tools/fixpoint          the compiler compiles itself; the two modules must match
 tools/calibrate.py     throwaway driver: can a small local model write one function?
@@ -192,7 +193,7 @@ side by side, the `.wasm` and `.symb` of each, and a `wil.imports` whose
 
 (app
   (entry Hello)
-  (wil-version "0.0.1")
+  (wil-version "0.0.2")
   (date-built "2026-12-22T00:54:41Z"))
 ~~~
 

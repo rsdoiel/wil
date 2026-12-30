@@ -2,8 +2,8 @@
 title: wil
 section: 1
 header: user manual
-footer: version 0.0.1 b442be7
-date: 2026-12-21
+footer: version 0.0.2 1853b65
+date: 2026-12-29
 author: R. S. Doiel
 ---
 
@@ -55,6 +55,10 @@ and strings by their contents and everything else as eq? does. A program cannot
 redefine or set! any of these names.
 
 # ERRORS
+
+A source the compiler refuses is reported as FILE:LINE:COL: MESSAGE, and the
+exit code is 65. When the form at fault is written more than once in the same
+definition, the first is given and the others follow, as in (also at 7:9).
 
 An error, such as (car 5), ends the program with a line on standard error,
 wil error CODE: VALUE, unless a guard catches it.

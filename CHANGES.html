@@ -22,7 +22,7 @@
 </nav>
 <section id="main-content" tabindex="-1">
 <h1 id="changes">Changes</h1>
-<h2 id="v0.0.2-unreleased">v0.0.2 — unreleased</h2>
+<h2 id="v0.0.2-2026-12-29">v0.0.2 — 2026-12-29</h2>
 <h3 id="changed">Changed</h3>
 <ul>
 <li><strong>Renamed from rl to wil</strong>, WAT Implemented Lisp. The
@@ -50,6 +50,26 @@ is <code>wil</code>. The error type <code>RLError</code> is
 </ul>
 <h3 id="added">Added</h3>
 <ul>
+<li>A program can catch errors:
+<code>(guard (name handler ...) body ...)</code> gives the value of the
+body, or of the handlers with <code>name</code> bound to the error.
+<code>error-code</code>, <code>error-value</code> and
+<code>error-message</code> read it. A program raises its own with
+<code>(error message)</code> or <code>(error message value)</code>, the
+new error 26. <code>guard</code> does not catch <code>Os.exit</code>,
+running out of memory or stack, or an internal error. The names
+<code>guard</code>, <code>error</code>, <code>error-code</code>,
+<code>error-value</code> and <code>error-message</code> can no longer be
+defined.</li>
+<li>A compile error says where it is, as
+<code>file:line:col: message</code>, with no <code>wil:</code> prefix.
+When the form at fault is written more than once in the same definition,
+the first is given and the others follow, as in
+<code>(also at 7:9)</code>. An error from a macro’s expansion is
+reported at the start of the definition or top-level form that used it.
+The <code>CompileError</code> of the Go package gains <code>Line</code>
+and <code>Col</code>, both 0 when the place is not known; its
+<code>Message</code> has no position.</li>
 <li><code>wil version</code> and <code>wil license</code>, verbs that
 work as <code>-v</code> and <code>-l</code> do, beside
 <code>wil help</code> and <code>-h</code>.</li>

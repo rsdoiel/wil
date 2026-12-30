@@ -2,8 +2,8 @@
 title: wil-vet
 section: 1
 header: user manual
-footer: version 0.0.1 b442be7
-date: 2026-12-21
+footer: version 0.0.2 1853b65
+date: 2026-12-29
 author: R. S. Doiel
 ---
 

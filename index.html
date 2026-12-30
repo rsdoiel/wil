@@ -72,8 +72,10 @@ id="status-the-bootstrap-is-complete-i-have-a-compilable-lisp">Status:
 the bootstrap is complete, I have a compilable Lisp</h2>
 <p>The seed, written by hand in WebAssembly text, reads and evaluates
 wil. The compiler, written in wil, compiles itself to a byte-identical
-<code>.wasm</code>. A garbage collector is on by default. Errors end the
-program. <code>CHANGES.md</code> lists what each release brought.</p>
+<code>.wasm</code>. A garbage collector is on by default. A program can
+catch its errors with <code>guard</code> and raise its own with
+<code>error</code>, and the compiler says where in the source it refuses
+something. <code>CHANGES.md</code> lists what each release brought.</p>
 <p>The seed (<code>seed/units/NNN-name.wat</code>) is assembled with
 <code>wat2wasm</code> from wabt. It imports only WASI and does not
 depend on Go. <code>contract/CONTRACT.md</code> is the one place that
@@ -84,8 +86,8 @@ of compiled modules.</p>
 seed/units/            the seed, one numbered unit per file
 seed/tests/            test cases as data, one file per unit
 harness/               Go package: runs a case file against a module with wazero
-cmd/rlharness/         command line for the harness
-cmd/wil/                compile and run a program
+cmd/wilharness/        command line for the harness
+cmd/wil/               compile and run a program
 internal/cli/          the command line of wil
 internal/host/         compile and run with wazero; embeds the two modules
 compiler/              the compiler, written in wil, and its test cases
@@ -95,7 +97,7 @@ internal/stdlib/       the built-in modules Os, Io, Path, Strings and Fmt
 tools/build-wasm       build the modules wil embeds
 tools/build-seed       assemble build/seed.wasm and build/runtime.wasm (no _start)
 testdata/              a hand-written stand-in for a compiled module
-tools/rlgate N         build units &lt;= N and run every case file up to N
+tools/wilgate N        build units &lt;= N and run every case file up to N
 tools/build-compiler    expand the compiler&#39;s macros: build/compiler-expanded.wil
 tools/fixpoint          the compiler compiles itself; the two modules must match
 tools/calibrate.py     throwaway driver: can a small local model write one function?
@@ -226,7 +228,7 @@ class="sourceCode lisp"><code class="sourceCode commonlisp"><span id="cb11-1"><a
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>(app</span>
 <span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  (entry Hello)</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  (wil-version <span class="st">&quot;0.0.1&quot;</span>)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  (wil-version <span class="st">&quot;0.0.2&quot;</span>)</span>
 <span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  (date-built <span class="st">&quot;2026-12-22T00:54:41Z&quot;</span>))</span></code></pre></div>
 <p><code>wil run</code> reads that file and nothing else to start the
 program: no launcher script, no search for libraries.</p>

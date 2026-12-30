@@ -61,6 +61,10 @@ redefine or set! any of these names.
 
 # ERRORS
 
+A source the compiler refuses is reported as FILE:LINE:COL: MESSAGE, and the
+exit code is 65. When the form at fault is written more than once in the same
+definition, the first is given and the others follow, as in (also at 7:9).
+
 An error, such as (car 5), ends the program with a line on standard error,
 wil error CODE: VALUE, unless a guard catches it.
 

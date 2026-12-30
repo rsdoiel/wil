@@ -27,7 +27,7 @@ folder, checks it against the release's checksums, and puts `wil` in your
 `bin` folder (`$HOME/bin`, or `bin` in your home folder on Windows), adding
 that folder to your PATH if it is missing. The shell installer also puts the
 man pages in `$HOME/man`. To install another version, give it to the shell
-installer: `sh installer.sh 0.0.1`.
+installer: `sh installer.sh 0.0.2`.
 
 You can also download a zip from the releases page yourself, unzip it, and
 put `bin/wil` (`bin\wil.exe` on Windows) on your PATH.

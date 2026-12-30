@@ -300,7 +300,7 @@ how they were broken before.
 A form that fits on a line is written on it, but a define, define-macro,
 lambda, let or begin with more than one form in its body, a cond with more
 than one clause and every module break. A special form (define, define-macro,
-lambda, let, begin, module) keeps what comes before its body on its first line
+lambda, let, let*, guard, begin, module) keeps what comes before its body on its first line
 and puts the body two columns in; any other call that breaks puts its
 arguments under the first, one to a line, so an if has its then and else under
 its test; a list in (quote ...) is filled to the width.
