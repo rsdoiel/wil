@@ -39,6 +39,21 @@ The scripts in `tools/` look on `PATH` first and then in that directory.
     wasmtime --version
     make && make test && make fixpoint
 
+## Testing while developing
+
+The whole suite is slow on a Raspberry Pi 5, so it runs in three tiers:
+
+| when | what runs |
+|---|---|
+| while working | `go vet ./...` and only the tests for what changed, for example `go test -run TestEval .` |
+| before a commit | `go test ./...`, in the background |
+| before a release | `make test`, then `make self` |
+
+A narrow run proves only what it ran, so a change is not finished until the
+second tier has passed. After changing the seed or the compiler, run `make`
+first: `compiler.wasm` and `runtime.wasm` are not committed, and an old pair
+makes tests fail in ways that look like bugs (`"guard_table" is not exported`).
+
 ## Running the compiler directly
 
 The compiler reads standard input. The first datum says what the source is and the
