@@ -33,6 +33,18 @@ No order is agreed.
 - [x] Explore using the AI HAT+ 2 and hailo-ollama to generate WAT from a prompt (1 pass in 120, see agents/projects/wil/notes/hailo-sampling-20261215.md)
 - [x] Look at using an Ollama Modfile to modify an existing model to be better producer of WAT (modfiles/; 1 pass in 48 attempts, see agents/projects/wil/notes/modfile-experiment-20261025.md)
 
+- [ ] **Add an interactive REPL using the `repl` module** (github.com/rsdoiel/repl), once `repl` is
+  complete. wil is one of its two primary use cases. Added 2026-12-31 at the author's request.
+  - [ ] Give a `Session` a context for each call. `wil.New(ctx)` fixes one for the whole session and closes
+    the session when it is done, so cancelling one `Eval` would lose the loaded definitions. This does not
+    depend on `repl` and can be done first.
+  - [ ] Add the `repl` front end: evaluate each input with `Session.Eval`, one at a time (a `Session` is not
+    safe for several goroutines), and pass `Repl.Output()` to `wil.WithStreams`.
+  - [ ] Let Enter continue an unfinished s-expression. `repl` needs a way to ask whether input is complete.
+  - [ ] Decide what standard input a program gets inside the REPL, and what `Os.exit` does there.
+  - [ ] Decide what pause means for wil code, which does not call `Checkpoint`.
+  - [ ] Keep Bubble Tea out of the root `wil` package, so that embedding wil does not bring it in.
+
 ## Calibration, next round (in order)
 
 - [x] calibrate.py: splice the given header onto the model's body (6 of 37 replies dropped `(result i32)`)
