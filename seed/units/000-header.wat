@@ -19,6 +19,10 @@
 ;; The function that runs a guard is the host's, in a table of its own, so it
 ;; takes no slot a compiled program may fill. Unit 095's guard calls it.
 (table $guard_table (export "guard_table") 1 funcref)
+;; The host's answer to whether to stop, asked by unit 097's gc_poll, in a
+;; table of its own for the same reason. poll_left counts down to the next ask.
+(table $poll_table (export "poll_table") 1 funcref)
+(global $poll_left (mut i32) (i32.const 1000))
 (type $reporter (func))
 ;; the type of every procedure in the table: (self argc) -> value
 (type $proc (func (param i64 i32) (result i64)))

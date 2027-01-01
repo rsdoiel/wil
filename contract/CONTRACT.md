@@ -81,6 +81,7 @@ stack exhaustion) writes nothing.
 | 24 | a host function failed: a Go function of a virtual module returned an error that is not a wil error | the text of the error, as a string |
 | 25 | exit requested: `Os.exit`; the host holds the code and ends the program with it, so this is not a failure | the code, a fixnum |
 | 26 | raised by the program with `error` | the pair `(message . value)`: a string, and `unspecified` when there is no value. The line reads `wil error 26: message: value`, the message without quotes (`print_error_value` `(v) ->` puts that text after the code in the output buffer) |
+| 27 | interrupted: the host asked the program to stop | unspecified |
 
 ### Where a compile error is
 
@@ -115,6 +116,14 @@ the program's value and its message is the words of the line above. `(guard
 know it, except in a session where the embedding API's `Eval` has run: that
 defines the compiler's built-in forms and procedures for the evaluator
 (`eval.wil`).
+
+## Interrupt
+
+Every 1000th call of `$gc_poll`, which the evaluator makes before each step and
+a compiled procedure on entry, the seed calls the function in slot 0 of the
+exported table `poll_table`, as `(unspecified, 0) -> v`. A `v` other than 0
+raises error 27. With nothing in the slot, nothing is asked. `guard` does not
+catch error 27.
 
 ## Heap objects
 

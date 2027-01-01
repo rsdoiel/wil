@@ -13,11 +13,12 @@ import (
 
 // Error codes guard treats specially (CONTRACT.md, Errors).
 const (
-	stackCode    = 15 // the evaluator stack is full or empty
-	memoryCode   = 16
-	internalCode = 20
-	exitCode     = 25
-	errorCode    = 26 // raised by error: the value is (message . value)
+	stackCode     = 15 // the evaluator stack is full or empty
+	memoryCode    = 16
+	internalCode  = 20
+	exitCode      = 25
+	errorCode     = 26 // raised by error: the value is (message . value)
+	interruptCode = 27 // the host asked the program to stop
 )
 
 // The layout of the record a handler is given: its name, and a layout key that
@@ -98,7 +99,7 @@ func (g *guard) run(ctx context.Context, _ api.Module, stack []uint64) {
 		code := api.DecodeI32(g.must(ctx, "err_code"))
 		value := g.must(ctx, "err_value")
 		switch code {
-		case 0, stackCode, memoryCode, internalCode, exitCode: // not caught
+		case 0, stackCode, memoryCode, internalCode, exitCode, interruptCode: // not caught
 			if ctx.Err() == nil && was != 0 && code != 0 && code != exitCode {
 				// report it now, as it would have been without the guard
 				g.must(ctx, "raise", uint64(code), value)

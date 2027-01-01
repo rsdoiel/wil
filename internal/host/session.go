@@ -69,6 +69,7 @@ type Session struct {
 	count       int
 	retired     []retiredModule
 	convert     Converter
+	watch       context.Context // what EvalContext is to stop for, else nil
 }
 
 // Converter turns a value of the runtime into a Go value, while the Call is
@@ -174,6 +175,10 @@ func NewSessionWith(ctx context.Context, c Config) (*Session, error) {
 		return nil, fmt.Errorf("loading the call path: %w", err)
 	}
 	if err := installGuard(ctx, rt, runtime); err != nil {
+		rt.Close(ctx)
+		return nil, err
+	}
+	if err := installPoll(ctx, rt, s); err != nil {
 		rt.Close(ctx)
 		return nil, err
 	}

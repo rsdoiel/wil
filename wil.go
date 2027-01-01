@@ -15,6 +15,7 @@ package wil
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -26,6 +27,9 @@ import (
 	"github.com/rsdoiel/wil/internal/modules"
 	"github.com/rsdoiel/wil/internal/stdlib"
 )
+
+// interruptCode is the wil error of a program EvalContext stopped.
+const interruptCode = 27
 
 // config is what the options set.
 type config struct {
@@ -329,11 +333,36 @@ func (s *Session) Loaded() []string { return slices.Clone(s.h.Loaded()) }
  *   out, err := s.Eval("(Strings.to-upper \"hi\")")
  */
 func (s *Session) Eval(source string) (string, error) {
+	return s.EvalContext(context.Background(), source)
+}
+
+/** EvalContext is Eval that stops once ctx is done: the running source ends
+ * with wil error 27, which guard does not catch, and the error is both ctx's
+ * (errors.Is) and a *TrapError. The session carries on, with what was defined
+ * or done before. A read waiting for input, a Go function and a single long
+ * primitive are not stopped.
+ *
+ * Example:
+ *   ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+ *   defer stop()
+ *   out, err := s.EvalContext(ctx, "(spin)")
+ */
+func (s *Session) EvalContext(ctx context.Context, source string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	// not watched: half the built-ins would be no use to the next call
 	if err := s.ensureBuiltins(); err != nil {
 		return "", s.finish(err)
 	}
+	defer s.h.Watch(ctx)()
 	out, err := s.h.Eval(expanding(source))
-	return out, s.finish(err)
+	err = s.finish(err)
+	var trap *TrapError
+	if ctx.Err() != nil && errors.As(err, &trap) && trap.Code == interruptCode {
+		err = fmt.Errorf("%w: %w", ctx.Err(), err)
+	}
+	return out, err
 }
 
 /** Run runs a loaded module's main. args is what Os.args gives, when the Os

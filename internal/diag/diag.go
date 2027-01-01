@@ -29,6 +29,7 @@ var ErrorWords = map[int]string{
 	22: "no such method", 23: "stale instance",
 	24: "a host function failed", 25: "exit requested",
 	26: "error raised by the program",
+	27: "interrupted",
 }
 
 // rejections are the reasons the compiler gives when it refuses a form. It has

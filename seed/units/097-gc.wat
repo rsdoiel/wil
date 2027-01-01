@@ -392,7 +392,21 @@
 ;; no Go function is running ($gc_hold, which the host raises around one, since
 ;; Go holds values the collector cannot see). A collection that cannot get its
 ;; scratch memory is skipped, and the next try waits for another $gc_limit bytes.
+;; ask_host(): every 1000th safe point, ask the function the host put in
+;; poll_table whether to stop; nonzero raises error 27, interrupted. Nothing is
+;; asked where no host has put one there.
+(func $ask_host
+  (global.set $poll_left (i32.const 1000))
+  (if (ref.is_null (table.get $poll_table (i32.const 0)))
+    (then (return)))
+  (if (i64.ne (call_indirect $poll_table (type $proc) (i64.const 34) (i32.const 0) (i32.const 0))
+              (i64.const 0))
+    (then (call $fail (i32.const 27) (i64.const 34)))))
+
 (func $gc_poll (export "gc_poll")
+  (global.set $poll_left (i32.sub (global.get $poll_left) (i32.const 1)))
+  (if (i32.eqz (global.get $poll_left))
+    (then (call $ask_host)))
   (if (i32.and (global.get $gc_due)
                (i32.and (global.get $gc_on) (i32.eqz (global.get $gc_hold))))
     (then
