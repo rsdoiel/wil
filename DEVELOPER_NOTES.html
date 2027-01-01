@@ -31,36 +31,36 @@ environment</h2>
 <col style="width: 33%" />
 </colgroup>
 <thead>
-<tr class="header">
+<tr>
 <th scope="col">tool</th>
 <th scope="col">why</th>
 <th scope="col">tried with</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Go</td>
 <td>the <code>wil</code> command, the host and the tests;
 <code>go.mod</code> gives the minimum</td>
 <td>1.27.5</td>
 </tr>
-<tr class="even">
+<tr>
 <td>wabt (<code>wat2wasm</code>)</td>
 <td>assembles the seed and the hand-written test modules</td>
 <td>1.0.36, 1.0.41</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>wasmtime</td>
 <td>builds <code>compiler.wasm</code>, runs <code>make fixpoint</code>
 and the second-host check</td>
 <td>48.0.11</td>
 </tr>
-<tr class="even">
+<tr>
 <td>GNU Make</td>
 <td>the build and test targets</td>
 <td>4.4.1</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Python 3</td>
 <td>the tests of the scripts in <code>tools/</code>, run by
 <code>make test</code></td>
@@ -83,25 +83,61 @@ and then in that directory.</p>
 wat2wasm --version
 wasmtime --version
 make &amp;&amp; make test &amp;&amp; make fixpoint</code></pre>
+<h2 id="testing-while-developing">Testing while developing</h2>
+<p>The whole suite is slow on a Raspberry Pi 5, so it runs in three
+tiers:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col">when</th>
+<th scope="col">what runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>while working</td>
+<td><code>go vet ./...</code> and only the tests for what changed, for
+example <code>go test -run TestEval .</code></td>
+</tr>
+<tr>
+<td>before a commit</td>
+<td><code>go test ./...</code>, in the background</td>
+</tr>
+<tr>
+<td>before a release</td>
+<td><code>make test</code>, then <code>make self</code></td>
+</tr>
+</tbody>
+</table>
+<p>A narrow run proves only what it ran, so a change is not finished
+until the second tier has passed. After changing the seed or the
+compiler, run <code>make</code> first: <code>compiler.wasm</code> and
+<code>runtime.wasm</code> are not committed, and an old pair makes tests
+fail in ways that look like bugs
+(<code>"guard_table" is not exported</code>).</p>
 <h2 id="running-the-compiler-directly">Running the compiler
 directly</h2>
 <p>The compiler reads standard input. The first datum says what the
 source is and the source follows:</p>
 <table>
 <thead>
-<tr class="header">
+<tr>
 <th scope="col">first datum</th>
 <th scope="col">the source is</th>
 <th scope="col">the output is</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td><code>build</code></td>
 <td>a program</td>
 <td>the Wasm module</td>
 </tr>
-<tr class="even">
+<tr>
 <td><code>compile</code></td>
 <td>a module</td>
 <td>its symbol form, then the Wasm module</td>

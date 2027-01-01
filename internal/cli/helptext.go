@@ -26,6 +26,8 @@ author: R. S. Doiel
 
 {app_name} run Name [ARG ...]
 
+{app_name} repl
+
 {app_name} test [-v] [-run PATTERN] [-timeout DURATION] [PATH ...]
 
 {app_name} vet [PATH ...]
@@ -107,6 +109,9 @@ build
 run
 : run an application directory or a compiled module
 
+repl
+: type wil and see what it gives, one input at a time
+
 test
 : run the tests in Name_test.wil files
 
@@ -145,7 +150,7 @@ Each verb's page gives its own codes; {app_name}-exit-status(7) has them all.
 
 # SEE ALSO
 
-{app_name}-compile(1), {app_name}-build(1), {app_name}-run(1),
+{app_name}-compile(1), {app_name}-build(1), {app_name}-run(1), {app_name}-repl(1),
 {app_name}-test(1), {app_name}-vet(1), {app_name}-fmt(1),
 {app_name}-imports(7), {app_name}-modules(7), {app_name}-exit-status(7)
 `

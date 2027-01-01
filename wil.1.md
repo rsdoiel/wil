@@ -21,6 +21,8 @@ wil build [-o DIR] Name.wil
 
 wil run Name [ARG ...]
 
+wil repl
+
 wil test [-v] [-run PATTERN] [-timeout DURATION] [PATH ...]
 
 wil vet [PATH ...]
@@ -102,6 +104,9 @@ build
 run
 : run an application directory or a compiled module
 
+repl
+: type wil and see what it gives, one input at a time
+
 test
 : run the tests in Name_test.wil files
 
@@ -162,6 +167,6 @@ Each verb's page gives its own codes; wil-exit-status(7) has them all.
 
 # SEE ALSO
 
-wil-compile(1), wil-build(1), wil-run(1),
+wil-compile(1), wil-build(1), wil-run(1), wil-repl(1),
 wil-test(1), wil-vet(1), wil-fmt(1),
 wil-imports(7), wil-modules(7), wil-exit-status(7)

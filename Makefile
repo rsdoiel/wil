@@ -15,7 +15,7 @@ PREFIX ?= $(HOME)
 # The help topics, as `wil help index` lists them (a test checks this): the
 # verbs are section 1 pages (wil-TOPIC.1.md), the concepts section 7
 # (wil-TOPIC.7.md). make man-pages writes them from `wil help TOPIC`.
-TOPICS_1 = compile build run test vet fmt
+TOPICS_1 = compile build run repl test vet fmt
 TOPICS_7 = imports modules exit-status
 
 MAN_PAGES_1 = wil.1 $(addprefix wil-,$(addsuffix .1,$(TOPICS_1)))

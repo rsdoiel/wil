@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>wil</title>
+    <link rel="stylesheet" href="css/site.css">
+    <link rel="alternate" type="text/markdown" href="wil-repl.1.md">
+</head>
+<body>
+<a href="#main-content" class="visually-hidden">Skip to main content</a>
+<nav>
+<ul>
+    <li><a href="index.html">Home</a></li>
+    <li><a href="user_manual.html">User Manual</a></li>
+    <li><a href="INSTALL.html">INSTALL</a></li>
+    <li><a href="CHANGES.html">Changes</a></li>
+    <li><a href="LICENSE">LICENSE</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="https://github.com/rsdoiel/wil">Code Repository</a></li>
+</ul>
+</nav>
+<section id="main-content" tabindex="-1">
+<h1 id="name">NAME</h1>
+<p>wil-repl - type wil and see what it gives, one input at a time</p>
+<h1 id="synopsis">SYNOPSIS</h1>
+<p>wil repl</p>
+<h1 id="description">DESCRIPTION</h1>
+<p><strong>repl</strong> takes the whole terminal: the output above and
+one line for input below. Enter evaluates the input and shows its value.
+Definitions stay for the next input, and every built-in form and module
+is there. A person’s own modules cannot be loaded yet.</p>
+<p>Enter continues an input with an unclosed parenthesis or string; the
+line break shows as a return sign on the input line.</p>
+<p>Ctrl+C stops a running input, and what was defined stays. It does not
+stop a Go function or a single long primitive. There is no pause.</p>
+<p>A program’s standard input is empty here, so (read) gives end of
+file. (Os.exit CODE) leaves, as does Ctrl+D on an empty input line.</p>
+<p>Shift+Tab moves between the input line and the output, PgUp and PgDn
+scroll, and dragging over output selects it. Double click a word to run
+or copy it.</p>
+<h1 id="exit-status">EXIT STATUS</h1>
+<dl>
+<dt>0</dt>
+<dd>
+the person left, or an input called (Os.exit 0)
+</dd>
+<dt>any code from 0 to 255</dt>
+<dd>
+an input called (Os.exit CODE)
+</dd>
+<dt>2</dt>
+<dd>
+the command line is wrong
+</dd>
+<dt>70</dt>
+<dd>
+the session could not be started
+</dd>
+<dt>74</dt>
+<dd>
+standard input or output is not a terminal, or the terminal failed
+</dd>
+</dl>
+<h1 id="see-also">SEE ALSO</h1>
+<p>wil(1), wil-run(1)</p>
+</section>
+<footer>
+<p>wil. This page is also published as <a href="wil-repl.1.md">Markdown</a>.</p>
+</footer>
+</body>
+</html>

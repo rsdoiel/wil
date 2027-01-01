@@ -98,6 +98,9 @@ func Run(appName string, args []string, stdin io.Reader, stdout, stderr io.Write
 	if verb != "" && isHelp(rest) {
 		return showHelp(stdout, appName, verb, fail)
 	}
+	if verb == "repl" {
+		return runRepl(rest, stdin, stdout, fail)
+	}
 	if verb == "test" {
 		return runTests(appName, rest, stdout, stderr, fail)
 	}
@@ -165,7 +168,7 @@ func Run(appName string, args []string, stdin io.Reader, stdout, stderr io.Write
 }
 
 // verbs are the words wil takes before its arguments.
-var verbs = []string{"compile", "build", "run", "test", "vet", "fmt", "help", "version", "license"}
+var verbs = []string{"compile", "build", "run", "repl", "test", "vet", "fmt", "help", "version", "license"}
 
 // helpVerb is wil help [index | TOPIC], and -help with the same arguments.
 func helpVerb(appName string, args []string, stdout io.Writer, fail func(int, string, ...any) int) int {

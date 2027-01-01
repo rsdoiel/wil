@@ -2,7 +2,7 @@
 <opml version="2.0">
 	<head>
 		<title>wil</title>
-		<dateModified>Tue, 29 Dec 2026 20:22:26 -0800</dateModified>
+		<dateModified>Fri, 1 Jan 2027 00:23:36 -0800</dateModified>
 	</head>
 	<body>
 		<outline text="Pages">
@@ -13,6 +13,7 @@
 			<outline text="wil-compile" url="https://rsdoiel.github.io/wil/wil-compile.1.md"></outline>
 			<outline text="wil-build" url="https://rsdoiel.github.io/wil/wil-build.1.md"></outline>
 			<outline text="wil-run" url="https://rsdoiel.github.io/wil/wil-run.1.md"></outline>
+			<outline text="wil-repl" url="https://rsdoiel.github.io/wil/wil-repl.1.md"></outline>
 			<outline text="wil-test" url="https://rsdoiel.github.io/wil/wil-test.1.md"></outline>
 			<outline text="wil-vet" url="https://rsdoiel.github.io/wil/wil-vet.1.md"></outline>
 			<outline text="wil-fmt" url="https://rsdoiel.github.io/wil/wil-fmt.1.md"></outline>

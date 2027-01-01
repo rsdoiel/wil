@@ -37,12 +37,11 @@ No order is agreed.
   complete. wil is one of its two primary use cases. Added 2026-12-31 at the author's request.
   - [x] Stop a running source and keep the session: `Session.EvalContext`.
   - [x] Give `Session.Eval` the built-in forms and procedures a program has (`eval.wil`).
-  - [ ] Add the `repl` front end: evaluate each input with `Session.Eval`, one at a time (a `Session` is not
-    safe for several goroutines), and pass `Repl.Output()` to `wil.WithStreams`.
-  - [ ] Let Enter continue an unfinished s-expression. `repl` needs a way to ask whether input is complete.
-  - [ ] Decide what standard input a program gets inside the REPL, and what `Os.exit` does there.
-  - [ ] Decide what pause means for wil code, which does not call `Checkpoint`.
-  - [ ] Keep Bubble Tea out of the root `wil` package, so that embedding wil does not bring it in.
+  - [x] `wil repl` (`internal/replui`), using the `repl` module.
+  - [x] Enter continues an unfinished s-expression or string; standard input is empty, `Os.exit` leaves, no pause.
+  - [x] Keep Bubble Tea out of the root `wil` package.
+  - [ ] `go.mod` requires an unreleased `repl` commit (c1e7157); move to v0.0.2 once it is released.
+  - [ ] Carry the license notices of `repl` and its dependencies in `wil`'s releases.
 
 ## Calibration, next round (in order)
 
