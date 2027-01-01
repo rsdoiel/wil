@@ -115,6 +115,8 @@ type Session struct {
 	reg     *modules.Registry
 	env     *stdlib.Env
 	symbols map[string][]byte // the symbol forms of the modules loaded
+
+	builtins bool // Eval's built-in forms and procedures are defined
 }
 
 /** New starts a session. ctx is used for every later call and ends a running
@@ -319,14 +321,18 @@ func (s *Session) Retired() []string { return slices.Clone(s.h.Retired()) }
 func (s *Session) Loaded() []string { return slices.Clone(s.h.Loaded()) }
 
 /** Eval evaluates every form of source in the session and gives what the last
- * one prints, empty for an unspecified value. The source is at most 15872
- * bytes.
+ * one prints, empty for an unspecified value. The source is at most 15800
+ * bytes. It has the built-in forms and procedures a program has (cond, map,
+ * guard and the rest), and definitions stay for the next call.
  *
  * Example:
  *   out, err := s.Eval("(Strings.to-upper \"hi\")")
  */
 func (s *Session) Eval(source string) (string, error) {
-	out, err := s.h.Eval(source)
+	if err := s.ensureBuiltins(); err != nil {
+		return "", s.finish(err)
+	}
+	out, err := s.h.Eval(expanding(source))
 	return out, s.finish(err)
 }
 

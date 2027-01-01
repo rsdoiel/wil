@@ -38,6 +38,7 @@ No order is agreed.
   - [ ] Give a `Session` a context for each call. `wil.New(ctx)` fixes one for the whole session and closes
     the session when it is done, so cancelling one `Eval` would lose the loaded definitions. This does not
     depend on `repl` and can be done first.
+  - [x] Give `Session.Eval` the built-in forms and procedures a program has (`eval.wil`).
   - [ ] Add the `repl` front end: evaluate each input with `Session.Eval`, one at a time (a `Session` is not
     safe for several goroutines), and pass `Repl.Output()` to `wil.WithStreams`.
   - [ ] Let Enter continue an unfinished s-expression. `repl` needs a way to ask whether input is complete.

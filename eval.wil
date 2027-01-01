@@ -1,0 +1,118 @@
+; What Session.Eval adds to the seed's evaluator, loaded after
+; compiler/010-base.wil and compiler/050-builtins.wil: each form's uses of the
+; built-in forms are expanded once, as it is read, and then it is evaluated.
+; The evaluator would otherwise run a macro every time it reached a use, and
+; the expanders are themselves written with macros. So this file uses none:
+; only if.
+
+(define c:forms
+  (list (cons (quote cond) c:cond-expander)
+        (cons (quote and) c:and-expander)
+        (cons (quote or) c:or-expander)
+        (cons (quote let*) c:let*-expander)
+        (cons (quote guard) c:guard-expander)))
+
+; so that eval, and what a program's own macros give, have them too
+(define-macro (cond . parts) (apply c:cond-expander parts))
+(define-macro (and . parts) (apply c:and-expander parts))
+(define-macro (or . parts) (apply c:or-expander parts))
+(define-macro (let* . parts) (apply c:let*-expander parts))
+(define-macro (guard . parts) (apply c:guard-expander parts))
+
+; the names define-macro has bound: their arguments are theirs to read, so they
+; are left as written
+(define c:own-macros (quote ()))
+
+(define (c:entry name table)
+  (if (null? table)
+      #f
+      (if (eq? name (car (car table)))
+          (car table)
+          (c:entry name (cdr table)))))
+
+(define (c:walk x)
+  (if (pair? x) (c:walk-pair x (car x)) x))
+
+(define (c:walk-each x)
+  (if (pair? x) (cons (c:walk (car x)) (c:walk-each (cdr x))) x))
+
+(define (c:walk-pair x head)
+  (if (eq? head (quote quote))
+      x
+      (if (eq? head (quote lambda))
+          (c:walk-after x)
+          (if (eq? head (quote define))
+              (c:walk-define x)
+              (if (eq? head (quote define-macro))
+                  (c:walk-macro x)
+                  (if (eq? head (quote let))
+                      (c:walk-let x)
+                      (c:walk-use x head)))))))
+
+; (head kept form ...): the part after the head stays as written
+(define (c:walk-after x)
+  (if (pair? (cdr x))
+      (cons (car x) (cons (car (cdr x)) (c:walk-each (cdr (cdr x)))))
+      x))
+
+(define (c:walk-define x)
+  (if (pair? (cdr x))
+      (begin (c:refuse x (c:defined-name (car (cdr x))))
+        (c:walk-after x))
+      x))
+
+(define (c:walk-macro x)
+  (if (pair? (cdr x))
+      (begin (c:refuse x (c:defined-name (car (cdr x))))
+        (set! c:own-macros
+              (cons (cons (c:defined-name (car (cdr x))) #t) c:own-macros))
+        (c:walk-after x))
+      x))
+
+(define (c:defined-name target)
+  (if (pair? target) (car target) target))
+
+; as a program may not, and here the definition would never be used
+(define (c:refuse form name)
+  (if (c:entry name c:forms)
+      (c:fail form (quote built-in-macro-name))
+      #f))
+
+(define (c:walk-let x)
+  (if (pair? (cdr x))
+      (cons (car x)
+            (cons (c:walk-bindings (car (cdr x)))
+                  (c:walk-each (cdr (cdr x)))))
+      x))
+
+(define (c:walk-bindings bindings)
+  (if (pair? bindings)
+      (cons (if (pair? (car bindings))
+                (cons (car (car bindings)) (c:walk-each (cdr (car bindings))))
+                (car bindings))
+            (c:walk-bindings (cdr bindings)))
+      bindings))
+
+(define (c:walk-use x head)
+  (if (c:entry head c:forms)
+      (c:walk (apply (cdr (c:entry head c:forms)) (cdr x)))
+      (if (c:entry head c:own-macros)
+          x
+          (c:walk-each x))))
+
+; the forms of the source Eval was given, each expanded when those before it
+; have run, since one of them may have defined a macro
+(define (c:run forms last)
+  (if (null? forms)
+      last
+      (c:run (cdr forms) (eval (c:walk (car forms))))))
+
+(define (c:eval forms) (c:run forms (if #f #f)))
+
+(define (c:install procedures)
+  (if (null? procedures)
+      (if #f #f)
+      (begin (eval (c:walk (cons (quote define) (car procedures))))
+        (c:install (cdr procedures)))))
+
+(c:install c:builtin-procedures)

@@ -112,7 +112,9 @@ message that is not a string is error 11. `error-code`, `error-value` and
 the program's value and its message is the words of the line above. `(guard
 (name handler ...) body ...)` is a built-in macro of the compiler for
 `(%guard (lambda () body ...) (lambda (name) handler ...))`, so `eval` does not
-know it.
+know it, except in a session where the embedding API's `Eval` has run: that
+defines the compiler's built-in forms and procedures for the evaluator
+(`eval.wil`).
 
 ## Heap objects
 
